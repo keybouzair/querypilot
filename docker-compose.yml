@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: querypilot
+      POSTGRES_USER: querypilot_admin
+      POSTGRES_PASSWORD: querypilot_admin
+    ports: ["5432:5432"]
+    volumes:
+      - querypilot_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U querypilot_admin -d querypilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://querypilot_ro:querypilot_ro@db:5432/querypilot
+      ADMIN_DATABASE_URL: postgresql+psycopg://querypilot_admin:querypilot_admin@db:5432/querypilot
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+    ports: ["8501:8501"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+  seed:
+    build: .
+    command: ["python", "scripts/seed_data.py"]
+    environment:
+      ADMIN_DATABASE_URL: postgresql+psycopg://querypilot_admin:querypilot_admin@db:5432/querypilot
+      DATASET_TRANSACTIONS: ${DATASET_TRANSACTIONS:-200000}
+    depends_on:
+      db: { condition: service_healthy }
+volumes:
+  querypilot_postgres:

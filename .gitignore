@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+querypilot.db
+query_log.jsonl
+eval/reports/*.json
+!eval/reports/.gitkeep
